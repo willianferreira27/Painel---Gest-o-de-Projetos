@@ -302,6 +302,17 @@ html.dark #oHero .nt-x,html.dark #oHero .nt-ft{color:#E5D38A}
 .cs text[data-k]:hover{fill:#05ABE3}
 .cs .cv-i{display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;border:1.5px solid #05ABE3;border-radius:50%;box-sizing:border-box;position:relative;flex:none}
 .cs .cv-i::after{content:"i";position:absolute;inset:0;font:700 8px/9px Arial,sans-serif;color:#05ABE3;text-align:center}
+/* data por etapa e indicadores */
+.cs .cv-de{cursor:pointer;border-radius:2px;padding:0 2px}
+.cs .cv-de:hover,.cs .cv-de:focus-visible{background:rgba(5,171,227,.16);outline:none}
+.cs .cv-got{background:#EAF5EE!important}
+#cvOv .cv-prog{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:10px;background:#10649A;color:#fff;font-weight:700;font-size:12px}
+#cvOv .cv-pop{position:fixed;z-index:9200;width:230px;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#1F2933);border:1px solid var(--line,#c9d3dc);border-radius:8px;box-shadow:0 10px 28px rgba(16,38,56,.22);padding:12px}
+#cvOv .cv-pop label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted,#5B6470)}
+#cvOv .cv-pop input{min-height:40px;border:1px solid var(--line,#c9d3dc);border-radius:6px;padding:0 8px;font:inherit;font-size:14px;color:var(--ink,#1F2933);background:var(--surface,#fff)}
+#cvOv .cv-pop div{display:flex;gap:6px;margin-top:10px}
+#cvOv .cv-pop button{flex:1;min-height:36px;border-radius:6px;border:1px solid var(--line,#c9d3dc);background:transparent;color:var(--ink,#1F2933);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#cvOv .cv-pop .ok{background:#10649A;border-color:#10649A;color:#fff}
 /* gaveta de detalhes */
 #cvSh{position:fixed;inset:0;z-index:9100}
 #cvSh[hidden]{display:none}
@@ -330,7 +341,7 @@ html.dark #cvSh .lb{color:#8cc7ea}
 #cvSh .ft button.nx{background:#10649A;color:#fff}
 #cvSh .ft span{font-size:13px;color:var(--muted,#5B6470)}
 @media (max-width:560px){#cvSh dl div{grid-template-columns:1fr;gap:2px}#cvOv .cv-tt h2{font-size:16px}#cvOv .cv-hint{font-size:12px}#cvOv .cv-st{padding:10px}}
-</style></head><body data-pv="16/12/2026 07h00">
+</style></head><body data-pv="18/12/2026 13h30">
 
 
 <meta name="theme-color" content="#1A4C70">
@@ -3364,7 +3375,7 @@ function show(i){CUR=DATA.sheets[i];try{localStorage.setItem(LS+'-f',CUR.id)}cat
   const cur=g('cvTabs').querySelector('[aria-pressed="true"]');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
   const root=g('cvSt').querySelector('.cs');keys(root);ticks(root);
   const nk=root.querySelectorAll('[data-k]').length;
-  g('cvHint').innerHTML=(nk?'<b>Toque no item</b> para ver a especificação · ':'')+'<b>toque nos quadrinhos</b> para marcar o avanço. As marcações ficam salvas neste aparelho.';
+  g('cvHint').innerHTML=(nk?'<b>Toque no item</b> para ver a especificação · ':'')+(CUR.id==='qqp'?'<b>toque nos quadrinhos</b> para marcar a etapa e <b>na data</b> para alterá-la. ':'<b>toque nos quadrinhos</b> para marcar o avanço. ')+'As marcações ficam salvas neste aparelho.';kpis(root);
   g('cvSt').scrollTop=0;ZM==='fit'?fit():scale()}
 /* itens clicáveis */
 function mark(el,k){if(!el||el.dataset.k)return;el.dataset.k=k;el.setAttribute('role','button');el.tabIndex=0;const kk=k.replace(/#$/,'');el.setAttribute('aria-label','Ver detalhes: '+(DATA.specs[kk]?DATA.specs[kk].t:kk))}
@@ -3383,13 +3394,60 @@ function ticks(root){const st=store[CUR.id]||(store[CUR.id]={});
   root.querySelectorAll('.ck,.wj,.tk').forEach((el,i)=>{el.dataset.ti=i;el.setAttribute('role','checkbox');el.tabIndex=0;paint(el,st[i]);
     const tog=ev=>{ev.stopPropagation();const v=st[i]||0,max=el.classList.contains('wj')?3:1,nv=v>=max?0:v+1;
       if(nv)st[i]=nv;else delete st[i];
-      if(el.classList.contains('tk')&&CUR.id==='qqp'){const d=new Date(),ds=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');st['d'+i]=nv?ds:undefined;if(!nv)delete st['d'+i]}
-      save();paint(el,st[i])};
-    el.addEventListener('click',tog);el.addEventListener('keydown',ev=>{if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();tog(ev)}})})}
+      if(nv&&CUR.id==='entregas'){const j=i%2?i-1:i+1;if(st[j]){delete st[j];const o=root.querySelector('[data-ti="'+j+'"]');o&&paint(o,0)}}
+      if(el.classList.contains('tk')&&CUR.id==='qqp'){if(nv&&!st['d'+i])st['d'+i]=hoje();if(!nv)delete st['d'+i]}
+      save();paint(el,st[i]);kpis(root)};
+    el.addEventListener('click',tog);el.addEventListener('keydown',ev=>{if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();tog(ev)}});
+    if(el.classList.contains('tk')&&CUR.id==='qqp'){const dt=el.nextElementSibling;if(dt){dt.classList.add('cv-de');dt.setAttribute('role','button');dt.tabIndex=0;dt.title='Clique para informar a data desta etapa';
+      const ed=ev=>{ev.stopPropagation();datePop(dt,i,el,root)};dt.addEventListener('click',ed);dt.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ed(ev)}})}}});
+  kpis(root)}
+const hoje=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+const curta=d=>d?d.slice(0,5):'';
 function paint(el,v){const st=store[CUR.id]||{};v=v||0;
   if(el.classList.contains('wj')){el.classList.remove('s1','s2','s3');if(v)el.classList.add('s'+v);el.setAttribute('aria-checked',v?'mixed':'false');el.title=['','Ponteada','Soldada','Inspecionada'][v]}
   else{el.classList.toggle('on',!!v);el.setAttribute('aria-checked',v?'true':'false')}
-  if(el.classList.contains('tk')&&CUR.id==='qqp'){const dt=el.nextElementSibling;if(dt){const d=st['d'+el.dataset.ti];dt.textContent=d||'__/__';dt.classList.toggle('cv-dt',!!d)}}}
+  if(el.classList.contains('tk')&&CUR.id==='qqp'){const dt=el.nextElementSibling;if(dt){const d=st['d'+el.dataset.ti];dt.textContent=d?curta(d):'__/__';dt.classList.toggle('cv-dt',!!d);dt.setAttribute('aria-label',d?'Data da etapa: '+d+'. Clique para alterar':'Informar a data desta etapa')}}}
+/* data de cada etapa */
+let pop=null;
+function datePop(dt,i,box,root){closePop();const st=store[CUR.id]||(store[CUR.id]={});const cur=st['d'+i]||'';
+  const iso=cur&&cur.length>=10?cur.slice(6,10)+'-'+cur.slice(3,5)+'-'+cur.slice(0,2):cur?new Date().getFullYear()+'-'+cur.slice(3,5)+'-'+cur.slice(0,2):new Date().toISOString().slice(0,10);
+  const stg=['Requisição','Cotação','Pedido (SOC)','Fabricação / trânsito','Recebido na obra','Inspecionado'][i%6];
+  pop=document.createElement('div');pop.className='cv-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Data da etapa '+stg);
+  pop.innerHTML=`<label>Data · ${esc(stg)}<input type="date" value="${iso}"></label><div><button type="button" class="ok">Salvar</button>${cur?'<button type="button" class="cl">Limpar</button>':''}<button type="button" class="cx">Cancelar</button></div>`;
+  ov.appendChild(pop);const r=dt.getBoundingClientRect(),w=230;pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';pop.style.top=Math.min(innerHeight-130,r.bottom+6)+'px';
+  const inp=pop.querySelector('input');setTimeout(()=>{inp.focus();try{inp.showPicker&&inp.showPicker()}catch(e){}},30);
+  const ok=()=>{const v=inp.value;if(!v)return;const[y,m,d]=v.split('-');st['d'+i]=d+'/'+m+'/'+y;if(!st[i])st[i]=1;save();paint(box,st[i]);kpis(root);closePop();dt.focus()};
+  pop.querySelector('.ok').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}});
+  const cl=pop.querySelector('.cl');if(cl)cl.onclick=()=>{delete st['d'+i];save();paint(box,st[i]);kpis(root);closePop();dt.focus()};
+  pop.querySelector('.cx').onclick=()=>{closePop();dt.focus()};pop.addEventListener('click',e=>e.stopPropagation())}
+function closePop(){if(pop){pop.remove();pop=null}}
+document.addEventListener('click',closePop);
+
+/* PPC da FMDS de entregas: Sim/Não por item */
+function ppc(root){const st=store.entregas||{},T=[...root.querySelectorAll('.tk')],n=Math.floor(T.length/2);let sim=0,nao=0;
+  for(let r=0;r<n;r++){if(st[r*2])sim++;else if(st[r*2+1])nao++}
+  const lb=[...root.querySelectorAll('div')].find(x=>x.children.length===0&&x.textContent.trim()==='PPC SEM50');if(!lb)return;
+  const v=lb.nextElementSibling,sb=v&&v.nextElementSibling;if(!v)return;if(!v.dataset.o){v.dataset.o=v.textContent;if(sb)sb.dataset.o=sb.textContent}
+  if(sim+nao===0){v.textContent=v.dataset.o;if(sb)sb.textContent=sb.dataset.o;return}
+  v.textContent=Math.round(sim/n*100)+' %';if(sb)sb.textContent=`${sim} feitos ÷ ${n} programados`+(sim+nao<n?` · ${n-sim-nao} sem resposta`:'')}
+/* contagem de marcações na barra de dica */
+function prog(root){const st=store[CUR.id]||{},E=[...root.querySelectorAll('.ck,.wj,.tk')];let el=g('cvProg');
+  if(!E.length||CUR.id==='entregas'){if(el)el.remove();return}
+  let pts=0,max=0;E.forEach((e,i)=>{const m=e.classList.contains('wj')?3:1;max+=m;pts+=Math.min(m,st[i]||0)});
+  if(!el){el=document.createElement('span');el.id='cvProg';el.className='cv-prog';g('cvHint').prepend(el)}
+  const pc=pts/max*100;el.textContent=`${pts} de ${max} marcados · ${(pc<10&&pc>0?pc.toFixed(1):Math.round(pc)).toString().replace('.',',')}%`;el.title=`${pts} de ${max} etapas marcadas nesta folha`}
+/* indicadores da folha de fornecimentos */
+function kpis(root){if(!CUR||!root)return;prog(root);if(CUR.id==='entregas'){ppc(root);return}if(CUR.id!=='qqp')return;const st=store.qqp||{};const T=[...root.querySelectorAll('.tk')],n=Math.floor(T.length/6);
+  const card=lb=>{const d=[...root.querySelectorAll('div')].find(x=>x.children.length===0&&x.textContent.trim().toLowerCase()===lb.toLowerCase());if(!d)return null;const sp=d.parentElement.querySelectorAll('span');if(sp.length<2)return null;
+    if(!sp[0].dataset.o){sp[0].dataset.o=sp[0].textContent;sp[1].dataset.o=sp[1].textContent}return{n:sp[0],s:sp[1],o:+sp[0].dataset.o.replace(',','.'),os:sp[1].dataset.o}};
+  let rec=0,ped=0,s51=0;
+  for(let r=0;r<n;r++){const on=k=>!!st[r*6+k],got=on(4)||on(5),hp=on(2)||on(3)||got;if(got)rec++;if(hp)ped++;
+    const cell=T[r*6].parentElement,need=cell.previousElementSibling?cell.previousElementSibling.textContent:'';if(got&&/S51/.test(need))s51++;
+    for(let k=0;k<6;k++){const c=T[r*6+k].parentElement;c.classList.toggle('cv-got',got)}}
+  const E=card('Entregues'),C=card('A comprar pela REDE'),S=card('Precisam na obra na S51');
+  if(E){E.n.textContent=E.o+rec;E.s.textContent=rec?`${E.os} + ${rec} marcado${rec>1?'s':''} aqui`:E.os}
+  if(C){C.n.textContent=Math.max(0,C.o-ped);C.s.textContent=ped?`${ped} com pedido · ${Math.max(0,C.o-ped)} sem pedido`:C.os}
+  if(S){S.n.textContent=Math.max(0,S.o-s51);S.s.textContent=s51?`${S.os} · ${s51} já recebido${s51>1?'s':''}`:S.os}}
 /* gaveta */
 function openK(k){KI=KEYS.indexOf(k);if(KI<0)return;lastF=document.activeElement;drawer()}
 function drawer(){const k=KEYS[KI],s=DATA.specs[k];if(!s)return;
